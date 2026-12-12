@@ -1,0 +1,72 @@
+name: Update Post-AI Data & Deploy GitHub Pages
+
+on:
+  schedule:
+    # 매일 22:00 UTC = 한국시간(KST) 매일 오전 07:00 자동 업데이트
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "post-ai-pages"
+  cancel-in-progress: false
+
+jobs:
+  update-and-deploy:
+    name: Fetch 6 Public APIs & Deploy Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run 6-API Python stdlib data pipeline
+        run: python3 scripts/fetch_data.py
+
+      - name: Commit updated dashboard_data.json if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet data/dashboard_data.json; then
+            DATE_KST=$(TZ="Asia/Seoul" date +"%Y-%m-%d %H:%M KST")
+            git add data/dashboard_data.json
+            git commit -m "chore(data): update Post-AI 6-sector data (${DATE_KST})"
+            git push origin HEAD:main
+          else
+            echo "No changes in data/dashboard_data.json"
+          fi
+
+      - name: Prepare static site artifact
+        run: |
+          mkdir -p _site
+          cp index.html styles.css app.js manifest.json sw.js .nojekyll _site/
+          cp -r data icons _site/
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: "_site"
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

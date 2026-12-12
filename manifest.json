@@ -1,0 +1,33 @@
+{
+  "name": "Post-AI 6대 섹터 투자동향 대시보드",
+  "short_name": "Post-AI 투자",
+  "description": "식량·바이오·양자·차세대 에너지·우주항공·로보틱스 6대 Post-AI 섹터 글로벌 및 한국 투자동향 실시간 자동 업데이트 대시보드",
+  "lang": "ko-KR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0f172a",
+  "background_color": "#f6f7f9",
+  "categories": ["finance", "news", "business"],
+  "icons": [
+    {
+      "src": "./icons/icon-180.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
