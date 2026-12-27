@@ -37,7 +37,7 @@
     currency: "USD", // "USD" | "KRW"
     comparePeriod: "1y", // "1y" | "3m" | "1m" | "1d"
     linePreset: "global",
-    activeLineSymbols: new Set(["MOO", "XBI", "QTUM", "URA", "UFO", "BOTZ", "QQQ"]),
+    activeLineSymbols: new Set(["MOO", "XBI", "QTUM", "URA", "UFO", "BOTZ", "CIBR", "QQQ"]),
     ctFilter: "all",
     nihCategory: "all",
     secForm: "ALL",
@@ -320,7 +320,7 @@
 
     // 4. Region KPI Summary
     document.getElementById("regionSectionTitle").textContent =
-      `${REGION_LABELS[region]} — Post-AI 6대 섹터 핵심 지표`;
+      `${REGION_LABELS[region]} — Post-AI 7대 섹터 핵심 지표`;
 
     const totalTamB = sectors.reduce((acc, s) => acc + (s.regional_metrics[region]?.market_size_usd_b || 0), 0);
     const totalVcB = sectors.reduce((acc, s) => acc + (s.regional_metrics[region]?.annual_vc_usd_b || 0), 0);
@@ -333,23 +333,23 @@
     const avgKr1y =
       comp.reduce((acc, c) => acc + (c.kr_1y_pct || 0), 0) / Math.max(1, comp.length);
     const focus1y = region === "kr" ? avgKr1y : avgEtf1y;
-    const focus1yLabel = region === "kr" ? "한국 6대 대표주 평균 1년 수익률" : "글로벌 6대 ETF 평균 1년 수익률";
+    const focus1yLabel = region === "kr" ? "한국 7대 대표주 평균 1년 수익률" : "글로벌 7대 ETF 평균 1년 수익률";
 
     document.getElementById("regionKpiRow").innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-label">${esc(REGION_SHORT[region])} 6대 섹터 합산 시장규모</div>
+        <div class="kpi-label">${esc(REGION_SHORT[region])} 7대 섹터 합산 시장규모</div>
         <div class="kpi-value num">${fmtUsdBillions(totalTamB)}</div>
-        <div class="kpi-hint">${state.currency} 환산 · 6대 Post-AI 합계</div>
+        <div class="kpi-hint">${state.currency} 환산 · 7대 Post-AI 합계</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">${esc(REGION_SHORT[region])} 연간 민간 VC 투자흐름</div>
         <div class="kpi-value num">${fmtUsdBillions(totalVcB)}</div>
-        <div class="kpi-hint">딥테크·임상·SMR·로보틱스 합산</div>
+        <div class="kpi-hint">딥테크·임상·SMR·로보틱스·AI보안 합산</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">${esc(REGION_SHORT[region])} 평균 연평균 성장률(CAGR)</div>
         <div class="kpi-value num pos">+${avgCagr.toFixed(1)}%</div>
-        <div class="kpi-hint">6대 섹터 단순평균 성장 전망</div>
+        <div class="kpi-hint">7대 섹터 단순평균 성장 전망</div>
       </div>
       <div class="kpi-card">
         <div class="kpi-label">${focus1yLabel}</div>
@@ -357,7 +357,7 @@
         <div class="kpi-hint">글로벌 ${fmtPct(avgEtf1y, 1)} · 한국 ${fmtPct(avgKr1y, 1)}</div>
       </div>`;
 
-    // 5. 6 Sector Cards
+    // 5. 7 Sector Cards
     const compMap = Object.fromEntries(comp.map((c) => [c.sector_id, c]));
     document.getElementById("sectorCardsGrid").innerHTML = sectors
       .map((s) => {
@@ -449,7 +449,7 @@
     };
     const pCfg = periodMap[state.comparePeriod];
     document.getElementById("barCompareTitle").textContent =
-      `6대 섹터 글로벌 ETF vs 한국 대표주 ${pCfg.label}`;
+      `7대 섹터 글로벌 ETF vs 한국 대표주 ${pCfg.label}`;
 
     // 1. Grouped Bar Chart (Global ETF vs Korea Stock)
     destroyChart("globalVsKrBar");
@@ -583,12 +583,14 @@
       URA: "#d97706",
       UFO: "#1d4ed8",
       BOTZ: "#c2410c",
+      CIBR: "#be123c",
       "097950.KS": "#16a34a",
       "207940.KS": "#0ea5e9",
       "017670.KS": "#14b8a6",
       "034020.KS": "#f59e0b",
       "012450.KS": "#3b82f6",
       "277810.KQ": "#ea580c",
+      "053800.KQ": "#e11d48",
       QQQ: "#0f172a",
       NVDA: "#65a30d",
       "^KS11": "#64748b",
@@ -1041,6 +1043,8 @@
       "World Nuclear News",
       "SpaceNews",
       "The Robot Report",
+      "The Hacker News",
+      "Dark Reading",
       "한국 뉴스(Google News)",
     ];
     const sel = document.getElementById("newsSourceFilter");
@@ -1218,11 +1222,11 @@
         b.classList.toggle("active", b.dataset.preset === state.linePreset)
       );
       if (state.linePreset === "global") {
-        state.activeLineSymbols = new Set(["MOO", "XBI", "QTUM", "URA", "UFO", "BOTZ", "QQQ"]);
+        state.activeLineSymbols = new Set(["MOO", "XBI", "QTUM", "URA", "UFO", "BOTZ", "CIBR", "QQQ"]);
       } else if (state.linePreset === "korea") {
-        state.activeLineSymbols = new Set(["097950.KS", "207940.KS", "017670.KS", "034020.KS", "012450.KS", "277810.KQ", "^KS11"]);
+        state.activeLineSymbols = new Set(["097950.KS", "207940.KS", "017670.KS", "034020.KS", "012450.KS", "277810.KQ", "053800.KQ", "^KS11"]);
       } else {
-        state.activeLineSymbols = new Set(["XBI", "QTUM", "017670.KS", "277810.KQ", "NVDA", "QQQ"]);
+        state.activeLineSymbols = new Set(["CIBR", "XBI", "QTUM", "053800.KQ", "017670.KS", "NVDA", "QQQ"]);
       }
       renderWeeklyLinesChart();
     });

@@ -10,7 +10,7 @@ from pathlib import Path
 
 ICONS_DIR = Path(__file__).resolve().parent.parent / "icons"
 
-# 6 sector node colors around the geometric hex emblem
+# 7 sector node colors around the geometric heptagon emblem
 NODE_COLORS = [
     (21, 128, 61),   # Food - emerald
     (2, 132, 199),   # Bio - sky
@@ -18,6 +18,7 @@ NODE_COLORS = [
     (245, 158, 11),  # Energy - amber
     (59, 130, 246),  # Aerospace - blue
     (234, 88, 12),   # Robotics - orange
+    (190, 18, 60),   # AI Security - crimson
 ]
 
 
@@ -72,21 +73,22 @@ def sample_pixel(nx: float, ny: float) -> tuple[float, float, float, float]:
 
     # Subtle outer orbital ring
     rad = math.hypot(nx, ny)
-    ring_d = abs(rad - 0.56)
+    ring_d = abs(rad - 0.57)
     if ring_d < 0.03:
         blend(148, 163, 184, max(0.0, (0.022 - ring_d) / 0.022) * 0.35)
 
-    # 6 vertices of hexagon representing 6 Post-AI sectors
-    R = 0.56
+    # 7 vertices of heptagon representing 7 Post-AI sectors
+    n_nodes = len(NODE_COLORS)
+    R = 0.57
     verts = [
-        (R * math.cos(math.radians(i * 60 - 90)), R * math.sin(math.radians(i * 60 - 90)))
-        for i in range(6)
+        (R * math.cos(math.radians(i * (360.0 / n_nodes) - 90)), R * math.sin(math.radians(i * (360.0 / n_nodes) - 90)))
+        for i in range(n_nodes)
     ]
 
-    # Hexagon edges & spokes to center
-    for i in range(6):
+    # Heptagon edges & spokes to center
+    for i in range(n_nodes):
         ax, ay = verts[i]
-        bx, by = verts[(i + 1) % 6]
+        bx, by = verts[(i + 1) % n_nodes]
         d_edge = dist_seg(nx, ny, ax, ay, bx, by)
         if d_edge < 0.032:
             blend(226, 232, 240, max(0.0, (0.024 - d_edge) / 0.018) * 0.72)

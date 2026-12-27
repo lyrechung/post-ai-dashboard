@@ -523,23 +523,103 @@ SECTORS_META: list[dict[str, Any]] = [
             },
         ],
     },
+    {
+        "id": "ai_security",
+        "name_ko": "AI 보안·사이버보안",
+        "short_ko": "AI 보안",
+        "name_en": "AI Security & Cyber",
+        "color": "#be123c",
+        "global_etf": "CIBR",
+        "kr_stock": "053800.KQ",
+        "summary_ko": "생성형 AI·에이전트 확산으로 프롬프트 인젝션·모델 탈취·자동화 공격이 급증하며 AI 네이티브 SOC·제로트러스트·양자내성보안 투자가 필수 인프라로 부상하고 있습니다.",
+        "structural_lq_kr": 1.12,
+        "regional_metrics": {
+            "global": {
+                "market_size_usd_b": 258.0,
+                "cagr_pct": 14.6,
+                "annual_vc_usd_b": 15.8,
+                "highlight_ko": "AI 에이전트 ID 관리·LLM 가드레일·자율형 SOC(XSIAM/Charlotte AI)·클라우드 통합 플랫폼(CNAPP) 중심 M&A 및 지출 급증",
+                "leaders": ["CrowdStrike", "Palo Alto Networks", "Wiz", "Zscaler"],
+            },
+            "na": {
+                "market_size_usd_b": 122.0,
+                "cagr_pct": 15.2,
+                "annual_vc_usd_b": 10.2,
+                "highlight_ko": "미국 연방 제로트러스트 의무화·SEC 4일 침해공시 규정 및 대형 플랫폼 보안사(PANW·CRWD·MSFT) 중심 플랫폼 통합 가속",
+                "leaders": ["CrowdStrike", "Palo Alto Networks", "Cloudflare", "SentinelOne"],
+            },
+            "eu": {
+                "market_size_usd_b": 64.0,
+                "cagr_pct": 13.8,
+                "annual_vc_usd_b": 2.9,
+                "highlight_ko": "EU NIS2 지침·DORA 금융복원력법·EU AI Act 시행으로 규제 준수형 AI 보안·소버린 클라우드 보안 수요 폭증",
+                "leaders": ["Darktrace", "Sophos", "Thales Cyber", "WithSecure"],
+            },
+            "asia": {
+                "market_size_usd_b": 58.0,
+                "cagr_pct": 15.9,
+                "annual_vc_usd_b": 2.1,
+                "highlight_ko": "한국·일본·싱가포르 중심 국가망보안체계(N2SF)·금융/제조 OT 보안 및 AI 기반 위협탐지 전환 확대",
+                "leaders": ["안랩", "Trend Micro", "SK쉴더스", "Sangfor"],
+            },
+            "kr": {
+                "market_size_usd_b": 6.4,
+                "cagr_pct": 16.4,
+                "annual_vc_usd_b": 0.38,
+                "highlight_ko": "국가망보안체계(N2SF)·제로트러스트 가이드라인 2.0 도입과 안랩·지니언스·샌즈랩의 AI 기반 XDR·위협인텔리전스 고도화",
+                "leaders": ["안랩", "SK쉴더스", "지니언스", "샌즈랩"],
+            },
+        },
+        "reports": [
+            {
+                "title": "CrowdStrike Global Threat Report",
+                "org": "CrowdStrike",
+                "url": "https://www.crowdstrike.com/en-us/global-threat-report/",
+                "region": "global",
+                "tag": "글로벌 위협 리포트",
+            },
+            {
+                "title": "OWASP Top 10 for LLM & GenAI Applications",
+                "org": "OWASP Foundation",
+                "url": "https://genai.owasp.org/",
+                "region": "global",
+                "tag": "AI 보안 표준",
+            },
+            {
+                "title": "NIST AI Risk Management Framework (AI RMF)",
+                "org": "NIST",
+                "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+                "region": "global",
+                "tag": "미국 정부 프레임워크",
+            },
+            {
+                "title": "한국인터넷진흥원(KISA) 사이버 위협 동향 & 정보보호 통계",
+                "org": "KISA",
+                "url": "https://www.kisa.or.kr/",
+                "region": "kr",
+                "tag": "한국 공식기관",
+            },
+        ],
+    },
 ]
 
 YAHOO_TICKERS: dict[str, dict[str, Any]] = {
-    # 글로벌 6대 ETF
+    # 글로벌 7대 ETF
     "MOO": {"group": "global_etf", "sector": "food", "name_ko": "VanEck Agribusiness ETF", "currency": "USD"},
     "XBI": {"group": "global_etf", "sector": "bio", "name_ko": "SPDR S&P Biotech ETF", "currency": "USD"},
     "QTUM": {"group": "global_etf", "sector": "quantum", "name_ko": "Defiance Quantum ETF", "currency": "USD"},
     "URA": {"group": "global_etf", "sector": "energy", "name_ko": "Global X Uranium ETF", "currency": "USD"},
     "UFO": {"group": "global_etf", "sector": "aerospace", "name_ko": "Procure Space ETF", "currency": "USD"},
     "BOTZ": {"group": "global_etf", "sector": "robotics", "name_ko": "Global X Robotics & AI ETF", "currency": "USD"},
-    # 한국 대표주 6종
+    "CIBR": {"group": "global_etf", "sector": "ai_security", "name_ko": "First Trust NASDAQ Cybersecurity ETF", "currency": "USD"},
+    # 한국 대표주 7종
     "097950.KS": {"group": "kr_stock", "sector": "food", "name_ko": "CJ제일제당", "currency": "KRW"},
     "207940.KS": {"group": "kr_stock", "sector": "bio", "name_ko": "삼성바이오로직스", "currency": "KRW"},
     "017670.KS": {"group": "kr_stock", "sector": "quantum", "name_ko": "SK텔레콤", "currency": "KRW"},
     "034020.KS": {"group": "kr_stock", "sector": "energy", "name_ko": "두산에너빌리티", "currency": "KRW"},
     "012450.KS": {"group": "kr_stock", "sector": "aerospace", "name_ko": "한화에어로스페이스", "currency": "KRW"},
     "277810.KQ": {"group": "kr_stock", "sector": "robotics", "name_ko": "레인보우로보틱스", "currency": "KRW"},
+    "053800.KQ": {"group": "kr_stock", "sector": "ai_security", "name_ko": "안랩", "currency": "KRW"},
     # 벤치마크 & 매크로
     "QQQ": {"group": "benchmark", "sector": "macro", "name_ko": "Invesco QQQ (Nasdaq-100)", "currency": "USD"},
     "NVDA": {"group": "benchmark", "sector": "macro", "name_ko": "NVIDIA (AI 벤치마크)", "currency": "USD"},
@@ -561,6 +641,8 @@ SEC_COMPANIES: list[dict[str, str]] = [
     {"ticker": "ASTS", "cik": "0001780312", "sector": "aerospace", "name": "AST SpaceMobile", "name_ko": "AST스페이스모바일"},
     {"ticker": "ISRG", "cik": "0001035267", "sector": "robotics", "name": "Intuitive Surgical", "name_ko": "인튜이티브서지컬"},
     {"ticker": "SYM", "cik": "0001837240", "sector": "robotics", "name": "Symbotic", "name_ko": "심보틱"},
+    {"ticker": "CRWD", "cik": "0001535527", "sector": "ai_security", "name": "CrowdStrike", "name_ko": "크라우드스트라이크"},
+    {"ticker": "PANW", "cik": "0001327567", "sector": "ai_security", "name": "Palo Alto Networks", "name_ko": "팔로알토네트웍스"},
 ]
 
 CLINICAL_MODALITIES: list[dict[str, str]] = [
@@ -597,6 +679,10 @@ ARXIV_QUERIES: dict[str, dict[str, str]] = {
         "label_ko": "휴머노이드·피지컬 AI",
         "query": '(cat:cs.RO AND (all:"humanoid" OR all:"embodied" OR all:"vision-language-action" OR all:"dexterous manipulation"))',
     },
+    "ai_security": {
+        "label_ko": "AI 보안·LLM 취약점·사이버방어",
+        "query": '(cat:cs.CR AND (all:"LLM" OR all:"AI security" OR all:"prompt injection" OR all:"adversarial" OR all:"cybersecurity"))',
+    },
 }
 
 NIH_CATEGORIES: list[dict[str, Any]] = [
@@ -623,6 +709,12 @@ NIH_CATEGORIES: list[dict[str, Any]] = [
         "sector_id": "food",
         "name_ko": "정밀영양·식품바이오",
         "search_text": '"precision nutrition" "food security" "microbiome nutrition" "sustainable food"',
+    },
+    {
+        "id": "healthcare_ai_security",
+        "sector_id": "ai_security",
+        "name_ko": "의료 AI 보안·프라이버시",
+        "search_text": '"cybersecurity" "data privacy" "federated learning" "medical device security" "adversarial"',
     },
 ]
 
@@ -676,6 +768,20 @@ GLOBAL_RSS_FEEDS: list[dict[str, str]] = [
         "url": "https://www.therobotreport.com/feed/",
         "fallback_url": "https://news.google.com/rss/search?q=site:therobotreport.com&hl=en-US&gl=US&ceid=US:en",
     },
+    {
+        "source": "The Hacker News",
+        "sector": "ai_security",
+        "region": "global",
+        "url": "https://feeds.feedburner.com/TheHackersNews",
+        "fallback_url": "https://news.google.com/rss/search?q=site:thehackernews.com&hl=en-US&gl=US&ceid=US:en",
+    },
+    {
+        "source": "Dark Reading",
+        "sector": "ai_security",
+        "region": "na",
+        "url": "https://www.darkreading.com/rss.xml",
+        "fallback_url": "https://news.google.com/rss/search?q=site:darkreading.com&hl=en-US&gl=US&ceid=US:en",
+    },
 ]
 
 KOREAN_GOOGLE_NEWS_FEEDS: list[dict[str, str]] = [
@@ -685,6 +791,7 @@ KOREAN_GOOGLE_NEWS_FEEDS: list[dict[str, str]] = [
     {"sector": "energy", "query": "SMR 소형모듈원전 OR 핵융합 OR 두산에너빌리티 원전"},
     {"sector": "aerospace", "query": "우주항공청 OR 한화에어로스페이스 OR 저궤도 위성 발사체"},
     {"sector": "robotics", "query": "휴머노이드 로봇 OR 피지컬 AI OR 레인보우로보틱스"},
+    {"sector": "ai_security", "query": "AI 보안 OR 사이버보안 OR 제로트러스트 OR 안랩 OR 국가망보안체계"},
 ]
 
 
@@ -1245,9 +1352,9 @@ def collect_arxiv() -> tuple[dict[str, Any], dict[str, Any]]:
         "sectors": sectors_out,
     }
     status = {
-        "ok": ok_count >= 4,
+        "ok": ok_count >= 5,
         "count": ok_count,
-        "detail": f"6대 섹터 중 {ok_count}개 수집 (누적 {total_papers_all:,}편)",
+        "detail": f"7대 섹터 중 {ok_count}개 수집 (누적 {total_papers_all:,}편)",
     }
     return payload, status
 
@@ -1462,10 +1569,10 @@ def collect_sec_edgar() -> tuple[dict[str, Any], dict[str, Any]]:
     recent_filings.sort(key=lambda x: x["filing_date"], reverse=True)
     payload = {
         "companies": companies_out,
-        "recent_filings": recent_filings[:36],
+        "recent_filings": recent_filings[:42],
     }
     status = {
-        "ok": ok_count >= 8,
+        "ok": ok_count >= 10,
         "count": ok_count,
         "detail": f"미국 대표 상장사 {ok_count}/{len(SEC_COMPANIES)}곳 최신 공시 {len(recent_filings)}건",
     }
@@ -1631,12 +1738,12 @@ def collect_rss_news() -> tuple[dict[str, Any], dict[str, Any]]:
         "korean_count": sum(1 for x in deduped if x["is_korean"]),
         "source_counts": source_counts,
         "featured": featured,
-        "items": deduped[:96],
+        "items": deduped[:120],
     }
     status = {
-        "ok": len(deduped) >= 20,
+        "ok": len(deduped) >= 25,
         "count": len(deduped),
-        "detail": f"글로벌 매체 {ok_global_feeds}/7 · 한국 뉴스 {ok_kr_feeds}/6 (총 {len(deduped)}건)",
+        "detail": f"글로벌 매체 {ok_global_feeds}/{len(GLOBAL_RSS_FEEDS)} · 한국 뉴스 {ok_kr_feeds}/{len(KOREAN_GOOGLE_NEWS_FEEDS)} (총 {len(deduped)}건)",
     }
     return payload, status
 
@@ -1699,7 +1806,7 @@ def build_daily_briefing(
             "tag": "매크로·환율",
             "text": (
                 f"원/달러 환율은 {fx['usd_krw']:,.1f}원(일간 {fmt_pct(fx.get('change_1d_pct'))}), {tnx_str} 수준으로 "
-                f"바이오·양자·우주항공 등 장기 듀레이션 기술주 밸류에이션과 한국 수출주(원전·방산우주·CDMO) 수익성에 직접 영향을 주고 있습니다."
+                f"바이오·양자·AI보안 등 기술주 밸류에이션과 한국 수출주(원전·방산우주·CDMO) 수익성에 직접 영향을 주고 있습니다."
             ),
         })
     if top_lq_mod:
@@ -1724,17 +1831,17 @@ def build_daily_briefing(
         bullets.append({
             "tag": "SEC 공시 레이더",
             "text": (
-                f"미국 Post-AI 대표 상장사 12곳 중 최신 공시는 {latest_filing['company_ko']}({latest_filing['ticker']})의 "
-                f"{latest_filing['form']}({latest_filing['filing_date']})이며, 최근 수집된 글로벌·한국 핵심 뉴스 {news.get('total_count', 0)}건이 섹터별로 분류되었습니다."
+                f"미국 Post-AI 대표 상장사 {len(SEC_COMPANIES)}곳 중 최신 공시는 {latest_filing['company_ko']}({latest_filing['ticker']})의 "
+                f"{latest_filing['form']}({latest_filing['filing_date']})이며, 최근 수집된 글로벌·한국 핵심 뉴스 {news.get('total_count', 0)}건이 7대 섹터별로 분류되었습니다."
             ),
         })
 
     headline = (
         f"{top_etf['sector_short']}({top_etf['etf_symbol']} {fmt_pct(top_etf['etf_1y_pct'])}) · "
         f"{top_kr['kr_name']}({fmt_pct(top_kr['kr_1y_pct'])}) 주도 장세 — "
-        f"6대 Post-AI 실시간 인텔리전스"
+        f"7대 Post-AI 실시간 인텔리전스"
         if (top_etf and top_kr)
-        else "6대 Post-AI 섹터 글로벌·한국 투자동향 일일 브리핑"
+        else "7대 Post-AI 섹터 글로벌·한국 투자동향 일일 브리핑"
     )
 
     return {
