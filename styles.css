@@ -1258,7 +1258,7 @@ button, input, select {
 
 .mobile-bottom-nav-inner {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   height: var(--bottom-nav-h);
 }
 
@@ -1270,17 +1270,18 @@ button, input, select {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 0.68rem;
+  font-size: 0.63rem;
   font-weight: 600;
   color: var(--ink-muted);
   cursor: pointer;
-  padding: 4px 2px;
+  padding: 4px 1px;
   position: relative;
+  white-space: nowrap;
 }
 
 .m-nav-btn svg {
-  width: 20px;
-  height: 20px;
+  width: 19px;
+  height: 19px;
   stroke: currentColor;
   fill: none;
   stroke-width: 1.9;
@@ -1295,11 +1296,203 @@ button, input, select {
   content: "";
   position: absolute;
   top: 0;
-  left: 22%;
-  right: 22%;
+  left: 20%;
+  right: 20%;
   height: 2.5px;
   background: var(--ink);
   border-radius: 0 0 3px 3px;
+}
+
+/* --------------------------------------------------------------------------
+   Recommended Portfolio Section & Sector Card Teaser
+   -------------------------------------------------------------------------- */
+.sector-port-teaser {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 0.74rem;
+}
+
+.sector-port-teaser-label {
+  font-weight: 700;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+.sector-port-teaser-nums {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.card-action-btn.primary {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+
+.card-action-btn.primary:hover {
+  background: #1e293b;
+  color: #ffffff;
+}
+
+.port-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.port-mini-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.port-mini-card:hover {
+  border-color: var(--border-strong);
+  box-shadow: var(--shadow-sm);
+}
+
+.port-mini-card.active {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  background: #ffffff;
+}
+
+.port-mini-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.port-mini-returns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--surface-tint);
+}
+
+.port-mini-r-lbl {
+  font-size: 0.67rem;
+  color: var(--ink-muted);
+}
+
+.port-mini-r-val {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+.port-mini-tickers {
+  font-size: 0.71rem;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.port-detail-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-xs);
+  margin-top: 16px;
+}
+
+.port-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.port-detail-title {
+  margin: 0 0 6px;
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.port-strategy-text {
+  margin: 0;
+  font-size: 0.86rem;
+  color: var(--ink-secondary);
+  max-width: 820px;
+  line-height: 1.5;
+}
+
+.port-kpi-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.port-detail-charts {
+  display: grid;
+  grid-template-columns: 1.6fr 1fr;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.port-sub-panel {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 14px 16px;
+}
+
+.weight-cell {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.weight-bar-track {
+  width: 56px;
+  height: 6px;
+  background: var(--surface-tint);
+  border-radius: 999px;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.weight-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.port-disclaimer {
+  margin-top: 12px;
+  font-size: 0.74rem;
+  color: var(--ink-muted);
 }
 
 /* --------------------------------------------------------------------------
@@ -1325,6 +1518,9 @@ button, input, select {
   .two-col-grid { grid-template-columns: 1fr; }
   .sec-company-grid { grid-template-columns: repeat(3, 1fr); }
   .resource-grid { grid-template-columns: repeat(2, 1fr); }
+  .port-summary-grid { grid-template-columns: repeat(2, 1fr); }
+  .port-kpi-5 { grid-template-columns: repeat(3, 1fr); }
+  .port-detail-charts { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 768px) {
@@ -1342,6 +1538,10 @@ button, input, select {
   .news-hub-grid { grid-template-columns: 1fr; }
   .sec-company-grid { grid-template-columns: repeat(2, 1fr); }
   .resource-grid { grid-template-columns: 1fr; }
+  .port-summary-grid { grid-template-columns: 1fr; }
+  .port-kpi-5 { grid-template-columns: 1fr 1fr; }
+  .port-detail-card { padding: 15px 14px; }
+  .weight-bar-track { display: none; }
   .briefing-item { grid-template-columns: 1fr; gap: 4px; }
   .briefing-tag { width: fit-content; }
   .briefing-headline { font-size: 1.08rem; }

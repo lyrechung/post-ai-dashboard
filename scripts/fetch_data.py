@@ -1875,6 +1875,379 @@ def build_daily_briefing(
 
 
 # ---------------------------------------------------------------------------
+# 7. Sector Recommended Portfolios (1Y / 3Y / 5Y Backtest via Yahoo Finance 5Y)
+# ---------------------------------------------------------------------------
+PORTFOLIO_BENCHMARKS = ["QQQ", "SPY", "^KS11"]
+
+SECTOR_PORTFOLIOS: list[dict[str, Any]] = [
+    {
+        "sector_id": "food",
+        "title_ko": "식량·푸드테크 코어-위성 포트폴리오",
+        "strategy_ko": "글로벌 애그테크 ETF(MOO)를 중심으로 정밀농업·자율농기계(DE), 종자·생물농약(CTVA), 비료 공급망(NTR)과 한국 바이오식품 대표주(CJ제일제당)를 조합해 경기방어와 식량안보 성장성을 균형 배분합니다.",
+        "risk_profile": "중립형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "MOO", "name_ko": "VanEck Agribusiness ETF", "type": "글로벌 ETF", "region": "global", "weight": 30, "rationale": "글로벌 농업·식품 밸류체인 분산 코어"},
+            {"symbol": "DE", "name_ko": "디어앤컴퍼니 (Deere)", "type": "미국 주식", "region": "na", "weight": 25, "rationale": "AI 정밀살포(See & Spray)·자율트랙터 1위"},
+            {"symbol": "CTVA", "name_ko": "코르테바 (Corteva)", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "고수율 유전자 종자·친환경 생물농약"},
+            {"symbol": "NTR", "name_ko": "뉴트리엔 (Nutrien)", "type": "북미 주식", "region": "na", "weight": 10, "rationale": "세계 최대 칼륨·질소 비료 공급망"},
+            {"symbol": "097950.KS", "name_ko": "CJ제일제당", "type": "한국 주식", "region": "kr", "weight": 15, "rationale": "화이트바이오·그린바이오·글로벌 K-푸드"},
+        ],
+    },
+    {
+        "sector_id": "bio",
+        "title_ko": "바이오·TechBio 혁신 신약 포트폴리오",
+        "strategy_ko": "중소형 바이오 ETF(XBI)로 섹터 베타를 확보하고 GLP-1·대사질환 글로벌 1위(LLY), 유전자편집·희귀질환 선도(VRTX), AI 신약 플랫폼(RXRX), 글로벌 CDMO 1위(삼성바이오로직스)로 수익성과 성장성을 결합합니다.",
+        "risk_profile": "성장형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "XBI", "name_ko": "SPDR S&P Biotech ETF", "type": "글로벌 ETF", "region": "global", "weight": 25, "rationale": "미국 중소형 혁신 바이오텍 동일가중 분산"},
+            {"symbol": "LLY", "name_ko": "일라이릴리 (Eli Lilly)", "type": "미국 주식", "region": "na", "weight": 25, "rationale": "GLP-1 비만·당뇨·알츠하이머 글로벌 선두"},
+            {"symbol": "VRTX", "name_ko": "버텍스 파마 (Vertex)", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "CRISPR 유전자편집·비마약성 진통제 상용화"},
+            {"symbol": "RXRX", "name_ko": "리커전 파마 (Recursion)", "type": "미국 주식", "region": "na", "weight": 10, "rationale": "NVIDIA 협업 생성형 AI 신약개발 플랫폼"},
+            {"symbol": "207940.KS", "name_ko": "삼성바이오로직스", "type": "한국 주식", "region": "kr", "weight": 20, "rationale": "글로벌 최대 바이오의약품 CDMO 캐파·ADC 확장"},
+        ],
+    },
+    {
+        "sector_id": "quantum",
+        "title_ko": "양자컴퓨팅·PQC 보안 바벨 포트폴리오",
+        "strategy_ko": "순수 양자 스타트업의 높은 변동성을 제어하기 위해 QTUM ETF와 대형 테크 인프라(IBM·Honeywell/Quantinuum)를 70% 배치하고, 순수 이온트랩 성장주(IONQ)와 한국 양자암호 선도주(SK텔레콤)로 알파를 추구합니다.",
+        "risk_profile": "공격성장형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "QTUM", "name_ko": "Defiance Quantum ETF", "type": "글로벌 ETF", "region": "global", "weight": 30, "rationale": "글로벌 양자컴퓨팅·AI 칩 밸류체인 분산"},
+            {"symbol": "IBM", "name_ko": "IBM", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "초전도 양자 로드맵·Qiskit 글로벌 표준"},
+            {"symbol": "HON", "name_ko": "허니웰 (Honeywell)", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "이온트랩 최강자 Quantinuum 최대주주"},
+            {"symbol": "IONQ", "name_ko": "아이온큐 (IonQ)", "type": "미국 주식", "region": "na", "weight": 15, "rationale": "상장 순수 양자컴퓨팅·네트워킹 선도주"},
+            {"symbol": "017670.KS", "name_ko": "SK텔레콤", "type": "한국 주식", "region": "kr", "weight": 15, "rationale": "IDQ·PQC 양자암호통신 상용화 및 배당 안정성"},
+        ],
+    },
+    {
+        "sector_id": "energy",
+        "title_ko": "차세대 에너지(원전·SMR·AI 전력) 포트폴리오",
+        "strategy_ko": "AI 데이터센터 24/7 무탄소 전력 수요 급증에 맞춰 우라늄 ETF(URA), 미국 원전 발전 선두(CEG·VST), 우라늄 연료·웨스팅하우스(CCJ)와 글로벌 SMR 주기기 파운드리(두산에너빌리티)에 집중 투자합니다.",
+        "risk_profile": "성장형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "URA", "name_ko": "Global X Uranium ETF", "type": "글로벌 ETF", "region": "global", "weight": 25, "rationale": "글로벌 우라늄 채굴·원전 밸류체인 코어"},
+            {"symbol": "CEG", "name_ko": "컨스텔레이션 에너지", "type": "미국 주식", "region": "na", "weight": 25, "rationale": "미국 최대 원전 발전사·빅테크 직접 PPA"},
+            {"symbol": "CCJ", "name_ko": "카메코 (Cameco)", "type": "북미 주식", "region": "na", "weight": 20, "rationale": "서방권 1위 우라늄 공급·Westinghouse 지분"},
+            {"symbol": "VST", "name_ko": "비스트라 (Vistra)", "type": "미국 주식", "region": "na", "weight": 15, "rationale": "원전·가스·ESS 복합 AI 데이터센터 전력 수혜"},
+            {"symbol": "034020.KS", "name_ko": "두산에너빌리티", "type": "한국 주식", "region": "kr", "weight": 15, "rationale": "대형원전·글로벌 SMR 주기기 핵심 제작사"},
+        ],
+    },
+    {
+        "sector_id": "aerospace",
+        "title_ko": "우주항공·신우주(New Space) 포트폴리오",
+        "strategy_ko": "우주경제 ETF(UFO)와 전통 국방우주 방어주(LMT)로 하방을 지지하면서 민간 발사체 2위(RKLB), 저궤도 위성통신(ASTS), 한국 차세대 발사체·방산우주 핵심(한화에어로스페이스)으로 고성장을 포착합니다.",
+        "risk_profile": "공격성장형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "UFO", "name_ko": "Procure Space ETF", "type": "글로벌 ETF", "region": "global", "weight": 25, "rationale": "위성·발사체·우주데이터 글로벌 순수 우주 ETF"},
+            {"symbol": "RKLB", "name_ko": "로켓랩 (Rocket Lab)", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "일렉트론·뉴트론 발사체 및 우주시스템 상장 대장주"},
+            {"symbol": "LMT", "name_ko": "록히드마틴 (Lockheed)", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "국방위성·심우주 탐사 안정적 수주 기반"},
+            {"symbol": "ASTS", "name_ko": "AST 스페이스모바일", "type": "미국 주식", "region": "na", "weight": 15, "rationale": "스마트폰 직접연결(Direct-to-Cell) 저궤도 위성망"},
+            {"symbol": "012450.KS", "name_ko": "한화에어로스페이스", "type": "한국 주식", "region": "kr", "weight": 20, "rationale": "한국 차세대 발사체 총괄·글로벌 방산우주 수출"},
+        ],
+    },
+    {
+        "sector_id": "robotics",
+        "title_ko": "로보틱스·피지컬 AI 풀스택 포트폴리오",
+        "strategy_ko": "로보틱스 ETF(BOTZ)를 축으로 피지컬 AI 두뇌(NVDA), 글로벌 수술로봇 독점(ISRG), 협동·물류로봇 선도(TER/Universal Robots) 및 한국 휴머노이드 핵심(레인보우로보틱스)으로 하드웨어·SW 풀스택을 구성합니다.",
+        "risk_profile": "성장형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "BOTZ", "name_ko": "Global X Robotics & AI", "type": "글로벌 ETF", "region": "global", "weight": 25, "rationale": "글로벌 산업·의료·AI 로보틱스 대표 ETF"},
+            {"symbol": "ISRG", "name_ko": "인튜이티브 서지컬", "type": "미국 주식", "region": "na", "weight": 25, "rationale": "다빈치 수술로봇 글로벌 압도적 점유·반복매출"},
+            {"symbol": "NVDA", "name_ko": "엔비디아 (NVIDIA)", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "Isaac Sim·GR00T 휴머노이드 파운데이션 플랫폼"},
+            {"symbol": "TER", "name_ko": "테라다인 (Teradyne)", "type": "미국 주식", "region": "na", "weight": 15, "rationale": "협동로봇 1위 Universal Robots·자율이동로봇 MiR"},
+            {"symbol": "277810.KQ", "name_ko": "레인보우로보틱스", "type": "한국 주식", "region": "kr", "weight": 15, "rationale": "삼성 휴머노이드·협동로봇 핵심 기술 플랫폼"},
+        ],
+    },
+    {
+        "sector_id": "ai_security",
+        "title_ko": "AI 보안·제로트러스트 플랫폼 포트폴리오",
+        "strategy_ko": "나스닥 사이버보안 ETF(CIBR)를 중심으로 AI 네이티브 엔드포인트(CRWD), 플랫폼 통합·자율 SOC 선두(PANW), 클라우드 제로트러스트(ZS) 및 한국 대표 보안주(안랩)로 고성장·고마진 SaaS 보안 포트폴리오를 구축합니다.",
+        "risk_profile": "성장형",
+        "rebalance_ko": "분기 리밸런싱 권장 (백테스트: 목표비중 유지 기준)",
+        "holdings": [
+            {"symbol": "CIBR", "name_ko": "First Trust Cyber ETF", "type": "글로벌 ETF", "region": "global", "weight": 25, "rationale": "글로벌 최상위 사이버보안 유동성 코어 ETF"},
+            {"symbol": "CRWD", "name_ko": "크라우드스트라이크", "type": "미국 주식", "region": "na", "weight": 25, "rationale": "Falcon 플랫폼·Charlotte AI 엔드포인트 보안 1위"},
+            {"symbol": "PANW", "name_ko": "팔로알토 네트웍스", "type": "미국 주식", "region": "na", "weight": 20, "rationale": "Precision AI·XSIAM 기반 보안 플랫폼 통합 리더"},
+            {"symbol": "ZS", "name_ko": "지스케일러 (Zscaler)", "type": "미국 주식", "region": "na", "weight": 15, "rationale": "제로트러스트 SASE·생성형 AI 트래픽 보호"},
+            {"symbol": "053800.KQ", "name_ko": "안랩 (AhnLab)", "type": "한국 주식", "region": "kr", "weight": 15, "rationale": "한국 대표 엔드포인트·AI XDR·N2SF 정책 수혜"},
+        ],
+    },
+]
+
+
+def fetch_yahoo_5y_weekly(symbol: str) -> dict[str, Any]:
+    encoded = urllib.parse.quote(symbol, safe="")
+    urls = [
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{encoded}?range=5y&interval=1wk",
+        f"https://query2.finance.yahoo.com/v8/finance/chart/{encoded}?range=5y&interval=1wk",
+    ]
+    data: dict[str, Any] | None = None
+    last_err = None
+    for url in urls:
+        try:
+            raw = http_get(url, headers={"Accept": "application/json"}, timeout=16, retries=1)
+            data = json.loads(raw.decode("utf-8"))
+            break
+        except Exception as exc:
+            last_err = exc
+    if not data or not data.get("chart", {}).get("result"):
+        raise RuntimeError(f"5Y Yahoo Finance failed for {symbol}: {last_err}")
+
+    result = data["chart"]["result"][0]
+    meta = result.get("meta") or {}
+    timestamps = result.get("timestamp") or []
+    adj_list = (result.get("indicators", {}).get("adjclose") or [{}])[0].get("adjclose")
+    close_list = (result.get("indicators", {}).get("quote") or [{}])[0].get("close") or []
+    series_vals = adj_list if (adj_list and any(v is not None for v in adj_list)) else close_list
+
+    wk_prices: dict[str, float] = {}
+    wk_dates: dict[str, str] = {}
+    ordered_pts: list[tuple[str, float]] = []
+    for ts, val in zip(timestamps, series_vals):
+        if val is None or val <= 0:
+            continue
+        dt_obj = datetime.fromtimestamp(ts, tz=timezone.utc)
+        dt_str = dt_obj.strftime("%Y-%m-%d")
+        iso = dt_obj.isocalendar()
+        wk_key = f"{iso.year}-W{iso.week:02d}"
+        wk_prices[wk_key] = float(val)
+        wk_dates[wk_key] = dt_str
+        ordered_pts.append((dt_str, float(val)))
+
+    if not ordered_pts:
+        raise RuntimeError(f"Empty 5Y series for {symbol}")
+
+    last_price = float(meta.get("regularMarketPrice") or ordered_pts[-1][1])
+    return {
+        "symbol": symbol,
+        "currency": meta.get("currency") or ("KRW" if symbol.endswith((".KS", ".KQ")) else "USD"),
+        "price": safe_round(last_price, 2),
+        "first_date": ordered_pts[0][0],
+        "last_date": ordered_pts[-1][0],
+        "wk_prices": wk_prices,
+        "wk_dates": wk_dates,
+    }
+
+
+def collect_portfolios() -> tuple[dict[str, Any], dict[str, Any]]:
+    all_symbols = sorted({
+        *(h["symbol"] for p in SECTOR_PORTFOLIOS for h in p["holdings"]),
+        *PORTFOLIO_BENCHMARKS,
+    })
+
+    series_map: dict[str, dict[str, Any]] = {}
+    errors: list[str] = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as ex:
+        fut_map = {ex.submit(fetch_yahoo_5y_weekly, sym): sym for sym in all_symbols}
+        for fut in concurrent.futures.as_completed(fut_map):
+            sym = fut_map[fut]
+            try:
+                series_map[sym] = fut.result()
+            except Exception as exc:
+                errors.append(f"{sym}: {exc}")
+
+    # Master weekly axis from QQQ or SPY (fallback to union)
+    anchor = series_map.get("QQQ") or series_map.get("SPY")
+    if not anchor:
+        return {"sectors": [], "benchmarks": {}}, {"ok": False, "count": 0, "detail": f"포트폴리오 기준선 오류 ({len(errors)}건)"}
+
+    master_weeks = sorted(anchor["wk_prices"].keys())
+    wk_to_date = {wk: anchor["wk_dates"].get(wk, wk) for wk in master_weeks}
+
+    # Build forward-filled price arrays aligned to master_weeks (never backfill before IPO)
+    aligned_prices: dict[str, list[float | None]] = {}
+    for sym, info in series_map.items():
+        wp = info["wk_prices"]
+        arr: list[float | None] = []
+        last_v: float | None = None
+        for wk in master_weeks:
+            if wk in wp:
+                last_v = wp[wk]
+            arr.append(last_v)
+        aligned_prices[sym] = arr
+
+    horizons_cfg = [
+        ("1y", 52, 1.0, 1),
+        ("3y", 156, 3.0, 2),
+        ("5y", 260, 5.0, 4),
+    ]
+
+    def compute_curve_for_symbol(sym: str, start_i: int, end_i: int) -> tuple[list[float | None], float | None]:
+        arr = aligned_prices.get(sym) or []
+        sub = arr[start_i:end_i]
+        first_valid = next((v for v in sub if v is not None and v > 0), None)
+        if not first_valid:
+            return [None] * len(sub), None
+        curve = [safe_round((v / first_valid - 1.0) * 100.0, 2) if v is not None else None for v in sub]
+        last_valid = next((v for v in reversed(curve) if v is not None), None)
+        return curve, last_valid
+
+    # Precompute benchmark horizon summaries & downsampled curves
+    benchmarks_out: dict[str, dict[str, Any]] = {}
+    n_total = len(master_weeks)
+    for bm in PORTFOLIO_BENCHMARKS:
+        bm_entry: dict[str, Any] = {"symbol": bm, "returns": {}, "curves": {}}
+        for h_key, n_wks, years, stride in horizons_cfg:
+            start_i = max(0, n_total - (n_wks + 1))
+            curve, final_r = compute_curve_for_symbol(bm, start_i, n_total)
+            idxs = list(range(0, len(curve), stride))
+            if idxs and idxs[-1] != len(curve) - 1:
+                idxs.append(len(curve) - 1)
+            bm_entry["returns"][h_key] = final_r
+            bm_entry["curves"][h_key] = [curve[i] for i in idxs]
+        benchmarks_out[bm] = bm_entry
+
+    # Compute each sector's recommended portfolio across 1Y, 3Y, 5Y
+    sectors_out: list[dict[str, Any]] = []
+    sec_meta_map = {s["id"]: s for s in SECTORS_META}
+
+    for p_cfg in SECTOR_PORTFOLIOS:
+        sec_id = p_cfg["sector_id"]
+        sm = sec_meta_map.get(sec_id, {})
+        holdings_cfg = p_cfg["holdings"]
+
+        horizons_data: dict[str, Any] = {}
+        holding_returns: dict[str, dict[str, float | None]] = {h["symbol"]: {} for h in holdings_cfg}
+
+        for h_key, n_wks, years, stride in horizons_cfg:
+            start_i = max(0, n_total - (n_wks + 1))
+            wk_slice = master_weeks[start_i:n_total]
+            dates_full = [wk_to_date[w] for w in wk_slice]
+            length = len(wk_slice)
+
+            # Target-weight rebalanced weekly portfolio index starting at 100.0
+            p_index = [100.0]
+            weekly_rets: list[float] = []
+            for step in range(1, length):
+                idx_curr = start_i + step
+                idx_prev = idx_curr - 1
+                w_sum = 0.0
+                r_weighted = 0.0
+                for h in holdings_cfg:
+                    sym = h["symbol"]
+                    arr = aligned_prices.get(sym)
+                    if not arr:
+                        continue
+                    v0 = arr[idx_prev]
+                    v1 = arr[idx_curr]
+                    if v0 and v1 and v0 > 0:
+                        w_sum += h["weight"]
+                        r_weighted += h["weight"] * (v1 / v0 - 1.0)
+                r_p = (r_weighted / w_sum) if w_sum > 0 else 0.0
+                weekly_rets.append(r_p)
+                p_index.append(p_index[-1] * (1.0 + r_p))
+
+            # Metrics on full weekly path
+            total_ret = safe_round(p_index[-1] - 100.0, 2)
+            eff_years = max(0.25, (length - 1) / 52.0)
+            cagr = safe_round(((p_index[-1] / 100.0) ** (1.0 / eff_years) - 1.0) * 100.0, 2) if p_index[-1] > 0 else None
+
+            peak = p_index[0]
+            mdd = 0.0
+            for v in p_index:
+                if v > peak:
+                    peak = v
+                dd = (v / peak - 1.0) * 100.0
+                if dd < mdd:
+                    mdd = dd
+
+            if len(weekly_rets) > 1:
+                mean_r = sum(weekly_rets) / len(weekly_rets)
+                var_r = sum((x - mean_r) ** 2 for x in weekly_rets) / (len(weekly_rets) - 1)
+                vol_ann = safe_round(math.sqrt(var_r) * math.sqrt(52.0) * 100.0, 2)
+            else:
+                vol_ann = None
+
+            qqq_ret = benchmarks_out.get("QQQ", {}).get("returns", {}).get(h_key)
+            alpha_qqq = safe_round(total_ret - qqq_ret, 2) if (total_ret is not None and qqq_ret is not None) else None
+
+            # Downsample indices for lightweight smooth charting
+            idxs = list(range(0, length, stride))
+            if idxs and idxs[-1] != length - 1:
+                idxs.append(length - 1)
+
+            port_curve_ds = [safe_round(p_index[i] - 100.0, 2) for i in idxs]
+            dates_ds = [dates_full[i] for i in idxs]
+
+            holdings_curves_ds: dict[str, list[float | None]] = {}
+            for h in holdings_cfg:
+                sym = h["symbol"]
+                h_curve_full, h_final = compute_curve_for_symbol(sym, start_i, n_total)
+                holding_returns[sym][h_key] = h_final
+                holdings_curves_ds[sym] = [h_curve_full[i] for i in idxs]
+
+            horizons_data[h_key] = {
+                "dates": dates_ds,
+                "portfolio_pct": port_curve_ds,
+                "holdings_pct": holdings_curves_ds,
+                "metrics": {
+                    "return_pct": total_ret,
+                    "cagr_pct": cagr,
+                    "mdd_pct": safe_round(mdd, 2),
+                    "vol_annual_pct": vol_ann,
+                    "alpha_vs_qqq_pp": alpha_qqq,
+                },
+            }
+
+        holdings_enriched = []
+        for h in holdings_cfg:
+            sym = h["symbol"]
+            s_info = series_map.get(sym, {})
+            holdings_enriched.append({
+                "symbol": sym,
+                "name_ko": h["name_ko"],
+                "type": h["type"],
+                "region": h["region"],
+                "weight": h["weight"],
+                "rationale": h["rationale"],
+                "currency": s_info.get("currency", "USD"),
+                "price": s_info.get("price"),
+                "first_date": s_info.get("first_date", ""),
+                "returns": holding_returns[sym],
+            })
+
+        sectors_out.append({
+            "sector_id": sec_id,
+            "sector_name": sm.get("name_ko", sec_id),
+            "sector_short": sm.get("short_ko", sec_id),
+            "sector_en": sm.get("name_en", sec_id),
+            "color": sm.get("color", "#0f172a"),
+            "title_ko": p_cfg["title_ko"],
+            "strategy_ko": p_cfg["strategy_ko"],
+            "risk_profile": p_cfg["risk_profile"],
+            "rebalance_ko": p_cfg["rebalance_ko"],
+            "holdings": holdings_enriched,
+            "horizons": horizons_data,
+        })
+
+    # Shared horizon dates for cross-sector overview chart
+    shared_dates = {
+        h_key: sectors_out[0]["horizons"][h_key]["dates"]
+        for h_key in ("1y", "3y", "5y")
+    } if sectors_out else {}
+
+    payload = {
+        "methodology_ko": "Yahoo Finance 주간 수정종가(Adj Close) 기반 목표비중 유지 리밸런싱 백테스트 (1년·3년·5년)",
+        "shared_dates": shared_dates,
+        "benchmarks": benchmarks_out,
+        "sectors": sectors_out,
+    }
+    status = {
+        "ok": len(series_map) >= 32,
+        "count": len(series_map),
+        "total": len(all_symbols),
+        "detail": f"7대 섹터 추천 포트폴리오 {len(series_map)}/{len(all_symbols)} 종목 5년 시계열 백테스트 완료",
+    }
+    return payload, status
+
+
+# ---------------------------------------------------------------------------
 # Main Orchestrator
 # ---------------------------------------------------------------------------
 def load_previous_data() -> dict[str, Any]:
@@ -1895,8 +2268,9 @@ def main() -> int:
     print(f"[Post-AI Pipeline] Start: {now_kst.strftime('%Y-%m-%d %H:%M:%S KST')}")
 
     # Run independent API groups concurrently
-    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as ex:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as ex:
         f_yahoo = ex.submit(collect_yahoo_finance)
+        f_port = ex.submit(collect_portfolios)
         f_ct = ex.submit(collect_clinical_trials)
         f_arxiv = ex.submit(collect_arxiv)
         f_nih = ex.submit(collect_nih_reporter)
@@ -1904,6 +2278,7 @@ def main() -> int:
         f_rss = ex.submit(collect_rss_news)
 
         markets, st_yahoo = f_yahoo.result()
+        portfolios, st_port = f_port.result()
         clinical, st_ct = f_ct.result()
         arxiv, st_arxiv = f_arxiv.result()
         nih, st_nih = f_nih.result()
@@ -1914,6 +2289,9 @@ def main() -> int:
     if not st_yahoo["ok"] and prev.get("markets"):
         markets = prev["markets"]
         st_yahoo["fallback_used"] = True
+    if not st_port["ok"] and prev.get("portfolios"):
+        portfolios = prev["portfolios"]
+        st_port["fallback_used"] = True
     if not st_ct["ok"] and prev.get("clinical_trials"):
         clinical = prev["clinical_trials"]
         st_ct["fallback_used"] = True
@@ -1944,6 +2322,7 @@ def main() -> int:
 
     api_status = {
         "yahoo_finance": st_yahoo,
+        "portfolios_5y": st_port,
         "clinical_trials": st_ct,
         "arxiv": st_arxiv,
         "nih_reporter": st_nih,
@@ -1956,7 +2335,7 @@ def main() -> int:
             "generated_at_utc": now_utc.isoformat(),
             "generated_at_kst": now_kst.strftime("%Y-%m-%d %H:%M KST"),
             "date_kst": now_kst.strftime("%Y-%m-%d"),
-            "pipeline_version": "1.0.0",
+            "pipeline_version": "1.2.0",
             "duration_sec": duration,
             "api_status": api_status,
         },
@@ -1969,6 +2348,7 @@ def main() -> int:
             "sector_comparison": markets.get("sector_comparison", []),
             "aligned_weekly": markets.get("aligned_weekly", {"weeks": [], "returns_pct": {}}),
         },
+        "portfolios": portfolios,
         "clinical_trials": clinical,
         "arxiv": arxiv,
         "nih": nih,

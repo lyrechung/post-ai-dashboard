@@ -23,6 +23,7 @@
 
   const API_LABELS = {
     yahoo_finance: "Yahoo Finance 시세",
+    portfolios_5y: "5년 포트폴리오 백테스트",
     clinical_trials: "ClinicalTrials.gov v2",
     arxiv: "arXiv 학술 논문",
     nih_reporter: "NIH RePORTER v2",
@@ -38,6 +39,10 @@
     comparePeriod: "1y", // "1y" | "3m" | "1m" | "1d"
     linePreset: "global",
     activeLineSymbols: new Set(["MOO", "XBI", "QTUM", "URA", "UFO", "BOTZ", "CIBR", "QQQ"]),
+    portfolioHorizon: "5y", // "1y" | "3y" | "5y"
+    portfolioDetailHorizon: "5y",
+    portfolioSector: "ai_security",
+    portfolioOverlays: new Set(["QQQ"]),
     ctFilter: "all",
     nihCategory: "all",
     secForm: "ALL",
@@ -166,13 +171,14 @@
   function renderAll() {
     if (!state.data) return;
     renderOverviewTab();
+    if (state.tab === "portfolio") renderPortfolioTab();
     if (state.tab === "compare") renderCompareTab();
     if (state.tab === "research") renderResearchTab();
     if (state.tab === "filings") renderFilingsTab();
     if (state.tab === "hub") renderHubTab();
   }
 
-  function switchTab(tabId) {
+  function switchTab(tabId, scrollTargetId = null) {
     state.tab = tabId;
     document.querySelectorAll(".tab-panel").forEach((el) => {
       const active = el.id === `tab-${tabId}`;
@@ -182,13 +188,21 @@
     document.querySelectorAll(".nav-btn, .m-nav-btn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === tabId);
     });
-    window.scrollTo({ top: 0, behavior: "smooth" });
     if (state.data) {
       if (tabId === "overview") renderOverviewTab();
+      if (tabId === "portfolio") renderPortfolioTab();
       if (tabId === "compare") renderCompareTab();
       if (tabId === "research") renderResearchTab();
       if (tabId === "filings") renderFilingsTab();
       if (tabId === "hub") renderHubTab();
+    }
+    if (scrollTargetId) {
+      requestAnimationFrame(() => {
+        const el = document.getElementById(scrollTargetId);
+        if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   }
 
@@ -359,9 +373,16 @@
 
     // 5. 7 Sector Cards
     const compMap = Object.fromEntries(comp.map((c) => [c.sector_id, c]));
+    const portMap = Object.fromEntries(
+      ((state.data.portfolios && state.data.portfolios.sectors) || []).map((p) => [p.sector_id, p])
+    );
     document.getElementById("sectorCardsGrid").innerHTML = sectors
       .map((s) => {
         const c = compMap[s.id] || {};
+        const p = portMap[s.id];
+        const p1 = p?.horizons?.["1y"]?.metrics?.return_pct;
+        const p3 = p?.horizons?.["3y"]?.metrics?.return_pct;
+        const p5 = p?.horizons?.["5y"]?.metrics?.return_pct;
         const rm = s.regional_metrics[region] || s.regional_metrics.global;
         const lqVal = s.structural_lq_kr || 1.0;
         const lqClass = lqVal >= 1.1 ? "lq-chip strong" : "lq-chip";
@@ -404,6 +425,16 @@
               </div>
             </div>
 
+            ${p ? `
+            <div class="sector-port-teaser">
+              <span class="sector-port-teaser-label">추천 포트폴리오</span>
+              <div class="sector-port-teaser-nums num">
+                <span class="${pctClass(p1)}">1Y ${fmtPct(p1, 0)}</span>
+                <span class="${pctClass(p3)}">3Y ${fmtPct(p3, 0)}</span>
+                <span class="${pctClass(p5)}">5Y ${fmtPct(p5, 0)}</span>
+              </div>
+            </div>` : ""}
+
             <div class="sector-region-stats">
               <div>
                 <div class="stat-mini-label">${esc(REGION_SHORT[region])} 시장규모</div>
@@ -426,11 +457,398 @@
             </div>
 
             <div class="sector-card-foot">
-              <button class="card-action-btn" type="button" data-jump-news="${esc(s.id)}">관련 뉴스</button>
+              <button class="card-action-btn primary" type="button" data-jump-portfolio="${esc(s.id)}">포트폴리오 상세</button>
+              <button class="card-action-btn" type="button" data-jump-news="${esc(s.id)}">뉴스</button>
               <button class="card-action-btn" type="button" data-jump-sec="${esc(s.id)}">SEC·논문</button>
-              <button class="card-action-btn" type="button" data-jump-compare="${esc(s.id)}">차트 비교</button>
             </div>
           </article>`;
+      })
+      .join("");
+  }
+
+  // ------------------------------------------------------------------------
+  // TAB 2: Recommended Sector Portfolios (1Y / 3Y / 5Y Backtest & Detail)
+  // ------------------------------------------------------------------------
+  const HORIZON_LABELS = { "1y": "1년", "3y": "3년", "5y": "5년" };
+  const HOLDING_PALETTE = ["#0284c7", "#15803d", "#d97706", "#be123c", "#4f46e5", "#0f766e"];
+
+  function renderPortfolioTab() {
+    const port = state.data.portfolios;
+    if (!port || !port.sectors || !port.sectors.length) return;
+
+    const sectors = port.sectors;
+    const bms = port.benchmarks || {};
+    const hKey = state.portfolioHorizon;
+    const hLbl = HORIZON_LABELS[hKey] || hKey;
+
+    if (port.methodology_ko) {
+      document.getElementById("portfolioMethodologyDesc").textContent = port.methodology_ko;
+    }
+    document.getElementById("portAllLinesTitle").textContent =
+      `7대 산업 추천 포트폴리오 ${hLbl} 누적 수익률 추이 (vs QQQ · SPY)`;
+
+    // 1. All 7 Portfolios Cumulative Trajectory Line Chart
+    destroyChart("portfolioAllLines");
+    const ctxAll = document.getElementById("chartPortfolioAllLines");
+    if (ctxAll && window.Chart) {
+      const dates = (port.shared_dates && port.shared_dates[hKey]) || sectors[0].horizons[hKey].dates;
+      const datasets = sectors.map((p) => ({
+        label: p.sector_short,
+        data: p.horizons[hKey].portfolio_pct,
+        borderColor: p.color,
+        backgroundColor: "transparent",
+        borderWidth: p.sector_id === state.portfolioSector ? 3.2 : 1.9,
+        pointRadius: 0,
+        pointHoverRadius: 4,
+        tension: 0.2,
+        spanGaps: true,
+      }));
+      if (bms.QQQ?.curves?.[hKey]) {
+        datasets.push({
+          label: "QQQ (벤치마크)",
+          data: bms.QQQ.curves[hKey],
+          borderColor: "#0f172a",
+          backgroundColor: "transparent",
+          borderWidth: 2,
+          borderDash: [5, 4],
+          pointRadius: 0,
+          tension: 0.2,
+        });
+      }
+      if (bms.SPY?.curves?.[hKey]) {
+        datasets.push({
+          label: "SPY (S&P500)",
+          data: bms.SPY.curves[hKey],
+          borderColor: "#64748b",
+          backgroundColor: "transparent",
+          borderWidth: 1.7,
+          borderDash: [3, 3],
+          pointRadius: 0,
+          tension: 0.2,
+        });
+      }
+      state.charts.portfolioAllLines = new Chart(ctxAll, {
+        type: "line",
+        data: { labels: dates, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 11, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtPct(ctx.parsed.y, 1)}`,
+              },
+            },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+            y: {
+              grid: { color: "#e2e8f0" },
+              ticks: { callback: (v) => `${v > 0 ? "+" : ""}${v}%`, font: { size: 11 } },
+            },
+          },
+        },
+      });
+    }
+
+    // 2. 1Y vs 3Y vs 5Y Grouped Bar Chart across all 7 Portfolios + QQQ
+    destroyChart("portfolioHorizonsBar");
+    const ctxBar = document.getElementById("chartPortfolioHorizonsBar");
+    if (ctxBar && window.Chart) {
+      const labels = [...sectors.map((p) => p.sector_short), "QQQ"];
+      const d1 = [...sectors.map((p) => p.horizons["1y"].metrics.return_pct), bms.QQQ?.returns?.["1y"] ?? null];
+      const d3 = [...sectors.map((p) => p.horizons["3y"].metrics.return_pct), bms.QQQ?.returns?.["3y"] ?? null];
+      const d5 = [...sectors.map((p) => p.horizons["5y"].metrics.return_pct), bms.QQQ?.returns?.["5y"] ?? null];
+      state.charts.portfolioHorizonsBar = new Chart(ctxBar, {
+        type: "bar",
+        data: {
+          labels,
+          datasets: [
+            { label: "1년", data: d1, backgroundColor: "#94a3b8", borderRadius: 4, maxBarThickness: 18 },
+            { label: "3년", data: d3, backgroundColor: "#0284c7", borderRadius: 4, maxBarThickness: 18 },
+            { label: "5년", data: d5, backgroundColor: "#0f172a", borderRadius: 4, maxBarThickness: 18 },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "top", align: "end", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtPct(ctx.parsed.y, 1)}`,
+              },
+            },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 11 } } },
+            y: {
+              grid: { color: "#e2e8f0" },
+              ticks: { callback: (v) => `${v}%`, font: { size: 11 } },
+            },
+          },
+        },
+      });
+    }
+
+    // 3. Clickable 7-Sector Summary Cards
+    document.getElementById("portfolioSummaryGrid").innerHTML = sectors
+      .map((p) => {
+        const m1 = p.horizons["1y"].metrics.return_pct;
+        const m3 = p.horizons["3y"].metrics.return_pct;
+        const m5 = p.horizons["5y"].metrics.return_pct;
+        const active = p.sector_id === state.portfolioSector;
+        const tickersStr = p.holdings.map((h) => `${h.symbol}(${h.weight}%)`).join(" · ");
+        return `
+          <button class="port-mini-card ${active ? "active" : ""}" type="button" data-portsector="${esc(p.sector_id)}">
+            <div class="port-mini-head">
+              <span style="display:inline-flex; align-items:center; gap:6px; font-weight:700; font-size:0.9rem;">
+                <span class="sector-dot" style="background:${esc(p.color)};"></span>
+                ${esc(p.sector_name)}
+              </span>
+              <span class="badge badge-neutral">${esc(p.risk_profile)}</span>
+            </div>
+            <div class="port-mini-returns num">
+              <div>
+                <div class="port-mini-r-lbl">1년</div>
+                <div class="port-mini-r-val ${pctClass(m1)}">${fmtPct(m1, 1)}</div>
+              </div>
+              <div>
+                <div class="port-mini-r-lbl">3년</div>
+                <div class="port-mini-r-val ${pctClass(m3)}">${fmtPct(m3, 1)}</div>
+              </div>
+              <div>
+                <div class="port-mini-r-lbl">5년</div>
+                <div class="port-mini-r-val ${pctClass(m5)}">${fmtPct(m5, 1)}</div>
+              </div>
+            </div>
+            <div class="port-mini-tickers num">${esc(tickersStr)}</div>
+          </button>`;
+      })
+      .join("");
+
+    // 4. Sector Detail Selector Pills
+    document.getElementById("portfolioSectorPills").innerHTML = sectors
+      .map(
+        (p) =>
+          `<button class="pill-btn ${p.sector_id === state.portfolioSector ? "active" : ""}" type="button" data-portsector="${esc(p.sector_id)}">${esc(p.sector_short)}</button>`
+      )
+      .join("");
+
+    renderPortfolioDetail();
+  }
+
+  function renderPortfolioDetail() {
+    const port = state.data.portfolios;
+    if (!port || !port.sectors || !port.sectors.length) return;
+    const p = port.sectors.find((s) => s.sector_id === state.portfolioSector) || port.sectors[0];
+    const bms = port.benchmarks || {};
+    const hKey = state.portfolioDetailHorizon;
+    const hLbl = HORIZON_LABELS[hKey] || hKey;
+    const hData = p.horizons[hKey];
+    const m1 = p.horizons["1y"].metrics;
+    const m3 = p.horizons["3y"].metrics;
+    const m5 = p.horizons["5y"].metrics;
+    const mCur = hData.metrics;
+
+    // Header & Strategy
+    document.getElementById("portDetailTitle").innerHTML = `
+      <span class="sector-dot" style="background:${esc(p.color)}; width:12px; height:12px;"></span>
+      <span>${esc(p.title_ko)}</span>
+      <span class="badge badge-blue">${esc(p.risk_profile)}</span>
+    `;
+    document.getElementById("portDetailStrategy").textContent = `${p.strategy_ko} · ${p.rebalance_ko}`;
+
+    // 5-KPI Performance Strip
+    const fmtAlpha = (a) => (a === null || a === undefined ? "" : `vs QQQ ${a > 0 ? "+" : ""}${a.toFixed(1)}%p`);
+    document.getElementById("portDetailKpis").innerHTML = `
+      <div class="kpi-card">
+        <div class="kpi-label">1년 누적 수익률</div>
+        <div class="kpi-value num ${pctClass(m1.return_pct)}">${fmtPct(m1.return_pct, 1)}</div>
+        <div class="kpi-hint num">${fmtAlpha(m1.alpha_vs_qqq_pp)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">3년 누적 수익률</div>
+        <div class="kpi-value num ${pctClass(m3.return_pct)}">${fmtPct(m3.return_pct, 1)}</div>
+        <div class="kpi-hint num">${fmtAlpha(m3.alpha_vs_qqq_pp)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">5년 누적 수익률</div>
+        <div class="kpi-value num ${pctClass(m5.return_pct)}">${fmtPct(m5.return_pct, 1)}</div>
+        <div class="kpi-hint num">${fmtAlpha(m5.alpha_vs_qqq_pp)}</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">${hLbl} 연환산 수익률 (CAGR)</div>
+        <div class="kpi-value num ${pctClass(mCur.cagr_pct)}">${fmtPct(mCur.cagr_pct, 1)}</div>
+        <div class="kpi-hint">연복리 기준 (${hLbl})</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">${hLbl} 최대낙폭(MDD) · 변동성</div>
+        <div class="kpi-value num neg">${fmtPct(mCur.mdd_pct, 1)}</div>
+        <div class="kpi-hint num">연 변동성 ${mCur.vol_annual_pct ?? "—"}%</div>
+      </div>`;
+
+    // Overlay Toggle Chips (Benchmarks + Constituents)
+    const overlayOptions = [
+      { key: "QQQ", label: "QQQ", color: "#0f172a", isBm: true },
+      { key: "SPY", label: "SPY", color: "#64748b", isBm: true },
+      { key: "^KS11", label: "KOSPI", color: "#475569", isBm: true },
+      ...p.holdings.map((h, i) => ({
+        key: h.symbol,
+        label: `${h.symbol} (${h.weight}%)`,
+        color: HOLDING_PALETTE[i % HOLDING_PALETTE.length],
+        isBm: false,
+      })),
+    ];
+
+    document.getElementById("portHoldingOverlayChips").innerHTML = overlayOptions
+      .map((o) => {
+        const on = state.portfolioOverlays.has(o.key);
+        return `
+          <button class="series-chip ${on ? "active" : ""}" type="button" data-portoverlay="${esc(o.key)}">
+            <span class="chip-dot" style="background:${o.color};"></span>
+            <span>${esc(o.label)}</span>
+          </button>`;
+      })
+      .join("");
+
+    document.getElementById("portDetailChartTitle").textContent =
+      `${p.sector_short} 추천 포트폴리오 ${hLbl} 수익률 추이 (%)`;
+
+    // Detail Line Chart
+    destroyChart("portfolioDetailLine");
+    const ctxDet = document.getElementById("chartPortfolioDetailLine");
+    if (ctxDet && window.Chart) {
+      const datasets = [
+        {
+          label: `${p.sector_short} 추천 포트폴리오`,
+          data: hData.portfolio_pct,
+          borderColor: p.color,
+          backgroundColor: `${p.color}18`,
+          fill: true,
+          borderWidth: 3,
+          pointRadius: 0,
+          pointHoverRadius: 5,
+          tension: 0.2,
+        },
+      ];
+      for (const o of overlayOptions) {
+        if (!state.portfolioOverlays.has(o.key)) continue;
+        const series = o.isBm ? bms[o.key]?.curves?.[hKey] : hData.holdings_pct?.[o.key];
+        if (!series) continue;
+        datasets.push({
+          label: o.label,
+          data: series,
+          borderColor: o.color,
+          backgroundColor: "transparent",
+          borderWidth: o.isBm ? 2 : 1.7,
+          borderDash: o.isBm ? [5, 4] : [],
+          pointRadius: 0,
+          pointHoverRadius: 4,
+          tension: 0.2,
+          spanGaps: true,
+        });
+      }
+
+      state.charts.portfolioDetailLine = new Chart(ctxDet, {
+        type: "line",
+        data: { labels: hData.dates, datasets },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          interaction: { mode: "index", intersect: false },
+          plugins: {
+            legend: { position: "top", labels: { boxWidth: 11, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.dataset.label}: ${fmtPct(ctx.parsed.y, 1)}`,
+              },
+            },
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { maxTicksLimit: 8, font: { size: 10 } } },
+            y: {
+              grid: { color: "#e2e8f0" },
+              ticks: { callback: (v) => `${v > 0 ? "+" : ""}${v}%`, font: { size: 11 } },
+            },
+          },
+        },
+      });
+    }
+
+    // Asset Allocation Doughnut Chart
+    const etfW = p.holdings.filter((h) => h.type.includes("ETF")).reduce((a, b) => a + b.weight, 0);
+    const krW = p.holdings.filter((h) => h.region === "kr").reduce((a, b) => a + b.weight, 0);
+    const usW = 100 - etfW - krW;
+    document.getElementById("portAllocSummary").textContent = `ETF ${etfW}% · 글로벌주 ${usW}% · 한국주 ${krW}%`;
+
+    destroyChart("portfolioAlloc");
+    const ctxAlloc = document.getElementById("chartPortfolioAlloc");
+    if (ctxAlloc && window.Chart) {
+      state.charts.portfolioAlloc = new Chart(ctxAlloc, {
+        type: "doughnut",
+        data: {
+          labels: p.holdings.map((h) => `${h.symbol} ${h.name_ko} (${h.weight}%)`),
+          datasets: [
+            {
+              data: p.holdings.map((h) => h.weight),
+              backgroundColor: p.holdings.map((_, i) => HOLDING_PALETTE[i % HOLDING_PALETTE.length]),
+              borderColor: "#ffffff",
+              borderWidth: 2,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "58%",
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 11, font: { size: 11 }, padding: 10 } },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => `${ctx.label}`,
+              },
+            },
+          },
+        },
+      });
+    }
+
+    // Holdings Breakdown Table
+    document.getElementById("portHoldingsCurrencyHint").textContent =
+      `표시 통화: ${state.currency} (1 USD = ₩${getFxRate().toLocaleString("ko-KR", { maximumFractionDigits: 1 })})`;
+
+    document.getElementById("portHoldingsTableBody").innerHTML = p.holdings
+      .map((h, i) => {
+        const priceStr = h.currency === "KRW" ? fmtKrwAmount(h.price) : fmtUsdAmount(h.price);
+        const r1 = h.returns?.["1y"];
+        const r3 = h.returns?.["3y"];
+        const r5 = h.returns?.["5y"];
+        const typeBadge = h.type.includes("ETF")
+          ? "badge-blue"
+          : h.region === "kr"
+            ? "badge-pos"
+            : "badge-neutral";
+        const barColor = HOLDING_PALETTE[i % HOLDING_PALETTE.length];
+        return `
+          <tr>
+            <td class="num"><strong>${esc(h.symbol)}</strong></td>
+            <td><strong>${esc(h.name_ko)}</strong></td>
+            <td><span class="badge ${typeBadge}">${esc(h.type)}</span></td>
+            <td class="right num">
+              <div class="weight-cell">
+                <div class="weight-bar-track"><div class="weight-bar-fill" style="width:${h.weight}%; background:${barColor};"></div></div>
+                <strong>${h.weight}%</strong>
+              </div>
+            </td>
+            <td class="right num">${priceStr}</td>
+            <td class="right num ${pctClass(r1)}"><strong>${fmtPct(r1, 1)}</strong></td>
+            <td class="right num ${pctClass(r3)}"><strong>${fmtPct(r3, 1)}</strong></td>
+            <td class="right num ${pctClass(r5)}"><strong>${fmtPct(r5, 1)}</strong></td>
+            <td class="muted">${esc(h.rationale)}</td>
+          </tr>`;
       })
       .join("");
   }
@@ -568,6 +986,7 @@
             <td class="right num ${pctClass(c.kr_1y_pct)}"><strong>${fmtPct(c.kr_1y_pct, 1)}</strong></td>
             <td class="right num ${pctClass(spread)}">${spread !== null ? `${spread > 0 ? "+" : ""}${spread.toFixed(1)}%p` : "—"}</td>
             <td class="right num"><span class="badge ${lq >= 1.0 ? "badge-pos" : "badge-neutral"}">${lq.toFixed(2)}</span></td>
+            <td class="right"><button class="pill-btn" type="button" data-jump-portfolio="${esc(c.sector_id)}">포트폴리오 →</button></td>
           </tr>`;
       })
       .join("");
@@ -1302,7 +1721,52 @@
         return;
       }
 
-      // Sector card quick jumps
+      // Portfolio horizon toggles, sector switcher & overlay chips
+      const pHorBtn = e.target.closest("[data-phorizon]");
+      if (pHorBtn) {
+        state.portfolioHorizon = pHorBtn.dataset.phorizon;
+        document.querySelectorAll("#portfolioOverviewHorizon .seg-btn").forEach((b) =>
+          b.classList.toggle("active", b.dataset.phorizon === state.portfolioHorizon)
+        );
+        renderPortfolioTab();
+        return;
+      }
+
+      const pdHorBtn = e.target.closest("[data-pdhorizon]");
+      if (pdHorBtn) {
+        state.portfolioDetailHorizon = pdHorBtn.dataset.pdhorizon;
+        document.querySelectorAll("#portfolioDetailHorizon .seg-btn").forEach((b) =>
+          b.classList.toggle("active", b.dataset.pdhorizon === state.portfolioDetailHorizon)
+        );
+        renderPortfolioDetail();
+        return;
+      }
+
+      const portSecBtn = e.target.closest("[data-portsector]");
+      if (portSecBtn) {
+        state.portfolioSector = portSecBtn.dataset.portsector;
+        state.portfolioOverlays = new Set(["QQQ"]);
+        renderPortfolioTab();
+        return;
+      }
+
+      const portOvBtn = e.target.closest("[data-portoverlay]");
+      if (portOvBtn) {
+        const k = portOvBtn.dataset.portoverlay;
+        if (state.portfolioOverlays.has(k)) state.portfolioOverlays.delete(k);
+        else state.portfolioOverlays.add(k);
+        renderPortfolioDetail();
+        return;
+      }
+
+      // Sector card & table quick jumps
+      const jPort = e.target.closest("[data-jump-portfolio]");
+      if (jPort) {
+        state.portfolioSector = jPort.dataset.jumpPortfolio;
+        state.portfolioOverlays = new Set(["QQQ"]);
+        switchTab("portfolio", "portfolioDetailSection");
+        return;
+      }
       const jNews = e.target.closest("[data-jump-news]");
       if (jNews) {
         state.hubSector = jNews.dataset.jumpNews;

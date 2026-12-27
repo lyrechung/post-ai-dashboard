@@ -1,5 +1,5 @@
 /* Post-AI Dashboard Service Worker — App Shell Cache + Network-First Data */
-const CACHE_VERSION = "post-ai-v1.1.0";
+const CACHE_VERSION = "post-ai-v1.2.0";
 const APP_SHELL = [
   "./",
   "./index.html",
